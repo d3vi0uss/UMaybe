@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Case Clicker - Modern Dark UI</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet" />
+<style>
+  body {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    background-color: #121212;
+    color: #00ff66;
+  }
+
+  /* Top Info Bar */
+  #topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #222;
+    padding: 10px 20px;
+    border-bottom: 2px solid #00ff66;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  #playerStats {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 14px;
+  }
+
+  #playerStats div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #profilePic {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    border: 2px solid #00ff66;
+    cursor: pointer;
+  }
+
+  /* Sidebar menu */
+  #sidebar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: 200px;
+    height: calc(100% - 60px);
+    background: #1f1f1f;
+    padding: 20px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  #sidebar button {
+    background: linear-gradient(145deg, #00ff66, #33cc66);
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  #sidebar button:hover {
+    background: linear-gradient(145deg, #33cc66, #00ff66);
+    transform: scale(1.02);
+  }
+
+  /* Main content area */
+  #content {
+    margin-left: 200px;
+    padding: 20px;
+    margin-top: 60px;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .section.active {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Title style */
+  h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: #00ff66;
+  }
+
+  /* Buttons */
+  .btn {
+    background: linear-gradient(145deg, #00ff66, #33cc66);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    margin: 10px 0;
+    transition: 0.2s;
+  }
+  .btn:hover {
+    background: linear-gradient(145deg, #33cc66, #00ff66);
+    transform: scale(1.02);
+  }
+
+  /* Card styles for case items */
+  .card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background-color: #222;
+    border-radius: 8px;
+    padding: 10px;
+    box-shadow: 0 0 10px #000;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .card:hover {
+    box-shadow: 0 0 20px #00ff66;
+    transform: scale(1.02);
+  }
+
+  .card img {
+    width: 100%;
+    border-radius: 4px;
+  }
+
+  /* Modal for inventory & skins */
+  #modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+  }
+  #modal-content {
+    background: #222;
+    padding: 20px;
+    border-radius: 12px;
+    max-width: 700px;
+    width: 90%;
+    max-height: 80%;
+    overflow-y: auto;
+  }
+  #modal-close {
+    background: #00ff66;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    float: right;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top info bar -->
+<div id="topbar">
+  <div id="playerStats">
+    <div>Money: $<span id="money">0</span></div>
+    <div>Level: <span id="level">1</span></div>
+    <div>XP: <span id="xp">0</span></div>
+    <div>Rank: <span id="rank" style="color:#00FF66;">Bronze</span></div>
+    <img id="profilePic" src="https://via.placeholder.com/50" title="Click to change" onclick="uploadProfilePic()"/>
+  </div>
+</div>
+
+<!-- Sidebar menu -->
+<div id="sidebar">
+  <button onclick="showSection('play')">Play</button>
+  <button onclick="showSection('cases')">Cases</button>
+  <button onclick="showSection('shop')">Shop</button>
+  <button onclick="showSection('inventory')">Inventory</button>
+  <button onclick="showSection('profile')">Profile</button>
+</div>
+
+<!-- Main content -->
+<div id="content">
+
+  <!-- Play Section -->
+  <div id="play" class="section active">
+    <h2>Welcome to Case Clicker</h2>
+    <button class="btn" onclick="earn()">Click (+<span id='clickPower'>1</span>)</button>
+    <div>
+      <button class="btn" onclick="buyUpgrade()">Upgrade Click (+2)</button>
+      <button class="btn" onclick="buyAutoClicker()">Auto Clicker ($200)</button>
+    </div>
+    <div style="margin-top:10px;">Auto Clickers: <span id="autoClickersCount">0</span></div>
+  </div>
+
+  <!-- Cases Section -->
+  <div id="cases" class="section">
+    <h2>Open Cases</h2>
+    <div style="margin-bottom:10px;">Buy a case to open!</div>
+    <div class="card-container" id="casesContainer"></div>
+  </div>
+
+  <!-- Shop Section -->
+  <div id="shop" class="section">
+    <h2>Case Shop</h2>
+    <div class="card-container" id="shopContainer"></div>
+  </div>
+
+  <!-- Inventory Section -->
+  <div id="inventory" class="section">
+    <h2>Inventory</h2>
+    <button class="btn" onclick="showInventory()">Open Inventory</button>
+  </div>
+
+  <!-- Profile Section -->
+  <div id="profile" class="section">
+    <h2>Your Profile</h2>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <img id="profilePicProfile" src="https://via.placeholder.com/150" style="width:150px; height:150px; border-radius:8px; border:2px solid #00FF66; cursor:pointer;" onclick="uploadProfilePic()"/>
+      <div>
+        <div><b>Username:</b> <span id="usernameDisplay"></span></div>
+        <div><b>Achievements:</b> <span id="achievementsDisplay"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for inventory & skins -->
+<div id="modal">
+  <div id="modal-content">
+    <button id="modal-close" onclick="closeModal()">Close</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  // --- Data ---
+  let currentUser = null;
+  let inventory = [];
+  let achievements = [];
+  let autoClickers = 0;
+  let clickPower = 1;
+  let money = 0;
+  let level = 1;
+  let xp = 0;
+  let rank = 'Bronze';
+
+  // Sample case items
+  const caseItems = [
+    { name: "Weapon Case", price: 142.90, image: "https://via.placeholder.com/200/222/00ff66?text=Weapon" },
+    { name: "eSports 2013", price: 119.80, image: "https://via.placeholder.com/200/222/ff6600?text=eSports" },
+    { name: "Operation Bravo", price: 74.30, image: "https://via.placeholder.com/200/222/66ff00?text=Bravo" },
+    { name: "Operation Hydra", price: 47.80, image: "https://via.placeholder.com/200/222/00ffff?text=Hydra" }
+  ];
+
+  const skins = [
+    { name: "AK-47 Elite", image: "https://via.placeholder.com/200/00FF66/000000?text=AK", value: 20 },
+    { name: "M4A4 Howl", image: "https://via.placeholder.com/200/00FF66/000000?text=Howl", value: 120 },
+    { name: "Karambit Sapphire", image: "https://via.placeholder.com/200/00FF66/000000?text=Karambit", value: 500 }
+  ];
+
+  // --- Initialization ---
+  function load() {
+    const data = JSON.parse(localStorage.getItem('userData')) || {};
+    if (!currentUser || !data[currentUser]) {
+      showSection('play');
+      return;
+    }
+    const u = data[currentUser];
+    money = u.money || 0;
+    level = u.level || 1;
+    xp = u.xp || 0;
+    achievements = u.achievements || [];
+    autoClickers = u.autoClickers || 0;
+    clickPower = u.clickPower || 1;
+    updateUI();
+  }
+
+  function save() {
+    const data = JSON.parse(localStorage.getItem('userData')) || {};
+    data[currentUser] = {
+      money, level, xp, achievements, autoClickers, clickPower
+    };
+    localStorage.setItem('userData', JSON.stringify(data));
+  }
+
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.style.display='none');
+    document.getElementById(id).style.display='block';
+  }
+
+  // --- User login/signup ---
+function login() {
+  const username = prompt("Enter username:");
+  const password = prompt("Enter password:");
+  const data = JSON.parse(localStorage.getItem('userData')) || {};
+  if (data[username]) {
+    if (data[username].password === password) {
+      currentUser = username;
+      load();
+    } else {
+      alert('Wrong password');
+    }
+  } else {
+    alert('User not found, sign up first');
+  }
+}
+function signup() {
+  const username = prompt("Choose username:");
+  const password = prompt("Choose password:");
+  const data = JSON.parse(localStorage.getItem('userData')) || {};
+  if (data[username]) {
+    alert('Username exists');
+    return;
+  }
+  data[username] = {
+    password,
+    money: 0,
+    level: 1,
+    xp: 0,
+    achievements: [],
+    autoClickers: 0,
+    clickPower: 1
+  };
+  localStorage.setItem('userData', JSON.stringify(data));
+  alert("Account created. Login with your credentials.");
+}
+function loginUser() {
+  const username = prompt("Username:");
+  const password = prompt("Password:");
+  const data = JSON.parse(localStorage.getItem('userData')) || {};
+  if (data[username]) {
+    if (data[username].password===password) {
+      currentUser = username;
+      load();
+    } else {
+      alert('Wrong password');
+    }
+  } else {
+    alert('User not found');
+  }
+}
+// --- UI update ---
+function updateUI() {
+  document.getElementById('money').innerText=money;
+  document.getElementById('level').innerText=level;
+  document.getElementById('xp').innerText=xp;
+  document.getElementById('rank').innerText=rank;
+  document.getElementById('rank').style.color="#00FF66";
+  document.getElementById('autoClickersCount').innerText=autoClickers;
+  document.getElementById('clickPower').innerText=clickPower;
+  document.getElementById('usernameDisplay').innerText=currentUser;
+  document.getElementById('achievementsDisplay').innerText=achievements.join(', ');
+}
+
+// --- Gameplay ---
+function earn() {
+  if(!currentUser){ alert('Login first'); return; }
+  money+=clickPower;
+  gainXP(1);
+  updateUI();
+}
+function buyUpgrade() {
+  if(money<50){ alert('Not enough money'); return; }
+  money-=50; clickPower+=2; updateUI(); save();
+}
+function buyAutoClicker() {
+  if(money<200){ alert('Not enough money'); return; }
+  money-=200; autoClickers++;
+  if(autoClickers>0 && !autoClickerInterval){
+    autoClickerInterval=setInterval(()=>{
+      if(autoClickers>0){
+        money+=autoClickers; // or passiveAutoClicks for more control
+        updateUI(); save();
+      }
+    },1000);
+  }
+  updateUI(); save();
+}
+function gainXP(amount) {
+  xp+=amount;
+  if(xp>=level*10){ xp=0; level++; updateRank(); }
+  updateUI();
+}
+function updateRank() {
+  if(level<5) rank='Bronze';
+  else if(level<10) rank='Silver';
+  else if(level<20) rank='Gold';
+  else if(level<30) rank='Platinum';
+  else rank='Diamond';
+  document.getElementById('rank').innerText=rank;
+  document.getElementById('rank').style.color="#00FF66";
+}
+
+// --- Opening cases ---
+function openCase() {
+  const item=caseItems[Math.floor(Math.random()*caseItems.length)];
+  alert("You got: "+item.name);
+  // Add item to inventory
+  if(!inventory) inventory=[];
+  inventory.push({name: item.name, img: item.image, value: item.price || 50});
+  save();
+}
+
+// --- Shop ---
+function loadShop() {
+  const container=document.getElementById('shopContainer');
+  container.innerHTML=''; 
+  caseItems.forEach((item,i)=>{
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`<img src="${item.image}"/><div>${item.name}</div><div>$${item.price}</div><button class="btn" onclick="buyCase(${i})">Buy for $${item.price}</button>`;
+    container.appendChild(card);
+  });
+}
+function buyCase(i) {
+  const item=caseItems[i];
+  if(money<item.price){ alert('Not enough money'); return; }
+  money-=item.price;
+  alert('Purchased: '+item.name);
+  // Add to inventory
+  if(!inventory) inventory=[];
+  inventory.push({name: item.name, img: item.image, value: item.price});
+  save();
+}
+
+// --- Inventory functions ---
+function showInventory() {
+  document.getElementById('modal').style.display='flex';
+  const body=document.getElementById('modal-body');
+  body.innerHTML='';
+  if(!inventory || inventory.length===0){ body.innerHTML='Your inventory is empty.'; return; }
+  inventory.forEach((item,i)=>{
+    const div=document.createElement('div');
+    div.style.border='1px solid #00ff66';
+    div.style.borderRadius='8px';
+    div.style.padding='5px';
+    div.style.cursor='pointer';
+    div.innerHTML=`<img src="${item.img}" style="width:100px;"/><div>${item.name}</div>`;
+    div.onclick=()=>{ showSkinDetails(item); };
+    body.appendChild(div);
+  });
+}
+function closeModal() {
+  document.getElementById('modal').style.display='none';
+}
+function showSkinDetails(skin) {
+  alert(`Skin: ${skin.name}\nValue: $${skin.value}`);
+}
+
+// --- Upload profile picture ---
+function uploadProfilePic() {
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='image/*';
+  input.onchange=()=> {
+    const reader=new FileReader();
+    reader.onload=()=> {
+      document.getElementById('profilePic').src=reader.result;
+      document.getElementById('profilePicProfile').src=reader.result;
+      localStorage.setItem('profilePic',reader.result);
+    }
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+// --- UI switching ---
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+}
+
+// --- Initialize ---
+window.onload=()=> {
+  load();
+  loadShop();
+  // Check for user login
+  if(!localStorage.getItem('userData')){
+    alert('No user data found. Please sign up.');
+  }
+};
+</script>
+</body>
+</html>
